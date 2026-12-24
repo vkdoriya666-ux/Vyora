@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <exclude domain="sharedpref" path="com.google.firebase.auth.api.Store" />
+    <exclude domain="sharedpref" path="com.google.firebase.appcheck" />
+    <exclude domain="sharedpref" path="com.google.android.gms.signin" />
+    <exclude domain="sharedpref" path="vyora_secure_prefs.xml" />
+    <exclude domain="database" path="com.google.firebase.firestore" />
+</full-backup-content>

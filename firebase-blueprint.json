@@ -1,0 +1,397 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Private account document for an authenticated VYORA user. Email, phone, age group, and balances are strictly isolated to owner and authorized admins.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the user." },
+        "email": { "type": "string", "description": "Verified account email address." },
+        "phoneNumber": { "type": "string", "description": "Optional verified E.164 phone number." },
+        "displayName": { "type": "string", "description": "Display name shown in account UI." },
+        "photoUrl": { "type": "string", "description": "Optional profile avatar URL." },
+        "profileCompleted": { "type": "boolean", "description": "Whether initial profile setup has been completed." },
+        "onboardingCompleted": { "type": "boolean", "description": "Whether the 5-step profile wizard completed." },
+        "ageVerified": { "type": "boolean", "description": "Whether minimum age eligibility was validated." },
+        "ageGroup": { "type": "string", "enum": ["13_17", "18_PLUS"], "description": "Privacy-conscious age group instead of raw DOB." },
+        "emailVerified": { "type": "boolean" },
+        "phoneVerified": { "type": "boolean" },
+        "termsAccepted": { "type": "boolean" },
+        "membershipTier": { "type": "string", "enum": ["FREE", "NOVA", "COSMIC", "FOUNDER"], "description": "Server-verified membership tier." },
+        "creditsBalance": { "type": "integer", "description": "Server-verified digital credit balance." },
+        "status": { "type": "string", "enum": ["ACTIVE", "SUSPENDED", "BANNED"], "description": "Account moderation status." },
+        "lastLoginAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "displayName", "profileCompleted", "membershipTier", "creditsBalance", "status", "createdAt", "updatedAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Social identity document containing no PII (no email, phone, or raw DOB).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "handle": { "type": "string" },
+        "displayName": { "type": "string" },
+        "bio": { "type": "string" },
+        "archetype": { "type": "string" },
+        "photoUrl": { "type": "string" },
+        "avatarId": { "type": "string" },
+        "profileTheme": { "type": "string" },
+        "interests": { "type": "array" },
+        "profileVisibility": { "type": "string", "enum": ["PUBLIC", "FRIENDS_ONLY", "PRIVATE"] },
+        "friendRequestPreference": { "type": "string", "enum": ["EVERYONE", "FRIENDS_OF_FRIENDS", "NOBODY"] },
+        "discoveryEnabled": { "type": "boolean" },
+        "xp": { "type": "integer" },
+        "level": { "type": "integer" },
+        "usernameChangedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "handle", "displayName", "xp", "level", "createdAt", "updatedAt"]
+    },
+    "UsernameReservation": {
+      "title": "UsernameReservation",
+      "description": "Atomic unique username registry preventing duplicate handles and reserved word claims.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "username": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "username", "createdAt"]
+    },
+    "Friendship": {
+      "title": "Friendship",
+      "description": "Social connection between two VYORA explorers.",
+      "type": "object",
+      "properties": {
+        "requesterId": { "type": "string" },
+        "recipientId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "status": { "type": "string", "enum": ["PENDING", "ACCEPTED", "BLOCKED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["requesterId", "recipientId", "memberUids", "status", "createdAt", "updatedAt"]
+    },
+    "Conversation": {
+      "title": "Conversation",
+      "description": "Private chat thread scoped by memberUids.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "lastMessage": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "memberUids", "createdAt", "updatedAt"]
+    },
+    "Message": {
+      "title": "Message",
+      "description": "Message inside a conversation with denormalized memberUids for rule evaluation.",
+      "type": "object",
+      "properties": {
+        "conversationId": { "type": "string" },
+        "senderId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "body": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["conversationId", "senderId", "memberUids", "body", "createdAt"]
+    },
+    "VirtualWorld": {
+      "title": "VirtualWorld",
+      "description": "User or AI-created futuristic virtual world in VYORA.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string" },
+        "title": { "type": "string" },
+        "theme": { "type": "string" },
+        "description": { "type": "string" },
+        "atmosphere": { "type": "string" },
+        "visibility": { "type": "string", "enum": ["PRIVATE", "PUBLIC"] },
+        "status": { "type": "string", "enum": ["DRAFT", "ACTIVE", "ARCHIVED", "REMOVED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "theme", "description", "visibility", "status", "createdAt", "updatedAt"]
+    },
+    "Avatar": {
+      "title": "Avatar",
+      "description": "Customizable avatar loadout owned by a user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "style": { "type": "string" },
+        "accentHex": { "type": "string" },
+        "selected": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "style", "accentHex", "selected", "createdAt", "updatedAt"]
+    },
+    "Mission": {
+      "title": "Mission",
+      "description": "Multiplayer or solo mission published in the VYORA universe.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "category": { "type": "string" },
+        "difficulty": { "type": "string", "enum": ["INITIATE", "VANGUARD", "APEX", "MYTHIC"] },
+        "rewardXp": { "type": "integer" },
+        "rewardCredits": { "type": "integer" },
+        "status": { "type": "string", "enum": ["ACTIVE", "COMPLETED", "ARCHIVED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "description", "category", "difficulty", "rewardXp", "rewardCredits", "status", "createdAt", "updatedAt"]
+    },
+    "MysteryCase": {
+      "title": "MysteryCase",
+      "description": "Interactive sci-fi mystery adventure case.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "synopsis": { "type": "string" },
+        "difficulty": { "type": "string", "enum": ["INITIATE", "VANGUARD", "APEX", "MYTHIC"] },
+        "rewardXp": { "type": "integer" },
+        "clueCount": { "type": "integer" },
+        "status": { "type": "string", "enum": ["ACTIVE", "SOLVED", "ARCHIVED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "synopsis", "difficulty", "rewardXp", "clueCount", "status", "createdAt", "updatedAt"]
+    },
+    "AiCreation": {
+      "title": "AiCreation",
+      "description": "Gemini AI generated world, character, or mystery blueprint owned by a user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "creationType": { "type": "string", "enum": ["WORLD", "CHARACTER", "STORY", "HOME", "MISSION", "MINIGAME", "MYSTERY"] },
+        "prompt": { "type": "string" },
+        "title": { "type": "string" },
+        "summary": { "type": "string" },
+        "details": { "type": "string" },
+        "modelName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "creationType", "prompt", "title", "summary", "modelName", "createdAt", "updatedAt"]
+    },
+    "AiCharacter": {
+      "title": "AiCharacter",
+      "description": "AI companion created by a user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "archetype": { "type": "string" },
+        "personality": { "type": "string" },
+        "greeting": { "type": "string" },
+        "visibility": { "type": "string", "enum": ["PRIVATE", "PUBLIC"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "archetype", "personality", "greeting", "visibility", "createdAt", "updatedAt"]
+    },
+    "CreatorItem": {
+      "title": "CreatorItem",
+      "description": "Digital asset authored by a creator.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string" },
+        "title": { "type": "string" },
+        "category": { "type": "string" },
+        "description": { "type": "string" },
+        "priceCredits": { "type": "integer" },
+        "status": { "type": "string", "enum": ["DRAFT", "SUBMITTED", "APPROVED", "REJECTED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "category", "description", "priceCredits", "status", "createdAt", "updatedAt"]
+    },
+    "MarketplaceListing": {
+      "title": "MarketplaceListing",
+      "description": "Published digital marketplace listing. Publishing and pricing approval managed by admins.",
+      "type": "object",
+      "properties": {
+        "sellerId": { "type": "string" },
+        "title": { "type": "string" },
+        "category": { "type": "string" },
+        "description": { "type": "string" },
+        "priceCredits": { "type": "integer" },
+        "status": { "type": "string", "enum": ["ACTIVE", "PAUSED", "REMOVED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["sellerId", "title", "category", "priceCredits", "status", "createdAt", "updatedAt"]
+    },
+    "Membership": {
+      "title": "Membership",
+      "description": "Server/admin verified premium membership record.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "tier": { "type": "string", "enum": ["FREE", "NOVA", "COSMIC", "FOUNDER"] },
+        "status": { "type": "string", "enum": ["ACTIVE", "EXPIRED", "CANCELLED"] },
+        "provider": { "type": "string" },
+        "productId": { "type": "string" },
+        "verified": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "tier", "status", "provider", "verified", "createdAt", "updatedAt"]
+    },
+    "Transaction": {
+      "title": "Transaction",
+      "description": "Verified financial transaction record. Strictly immutable and server/admin write-only.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "kind": { "type": "string", "enum": ["MEMBERSHIP", "CREDITS", "MARKETPLACE", "REFUND"] },
+        "amountCents": { "type": "integer" },
+        "currency": { "type": "string" },
+        "provider": { "type": "string" },
+        "status": { "type": "string", "enum": ["PENDING", "VERIFIED", "FAILED", "REFUNDED"] },
+        "referenceId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "kind", "amountCents", "currency", "provider", "status", "referenceId", "createdAt"]
+    },
+    "NotificationItem": {
+      "title": "NotificationItem",
+      "description": "User-scoped notification record.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "body": { "type": "string" },
+        "category": { "type": "string" },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "body", "category", "read", "createdAt", "updatedAt"]
+    },
+    "ModerationReport": {
+      "title": "ModerationReport",
+      "description": "User-submitted safety/moderation report reviewed by Moderators and Admins.",
+      "type": "object",
+      "properties": {
+        "reporterId": { "type": "string" },
+        "targetType": { "type": "string" },
+        "targetId": { "type": "string" },
+        "reason": { "type": "string" },
+        "details": { "type": "string" },
+        "status": { "type": "string", "enum": ["OPEN", "REVIEWING", "RESOLVED", "DISMISSED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["reporterId", "targetType", "targetId", "reason", "status", "createdAt", "updatedAt"]
+    },
+    "LiveEvent": {
+      "title": "LiveEvent",
+      "description": "Scheduled cosmic live event managed by authorized admins.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "category": { "type": "string" },
+        "status": { "type": "string", "enum": ["SCHEDULED", "LIVE", "ENDED"] },
+        "hostId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "description", "category", "status", "hostId", "createdAt", "updatedAt"]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Trusted RBAC document controlling admin access. Never writable by regular users.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "email": { "type": "string" },
+        "displayName": { "type": "string" },
+        "role": { "type": "string", "enum": ["SUPER_ADMIN", "MODERATOR", "SUPPORT_ADMIN", "FINANCE_ADMIN"] },
+        "status": { "type": "string", "enum": ["ACTIVE", "REVOKED"] },
+        "grantedBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "email", "displayName", "role", "status", "grantedBy", "createdAt", "updatedAt"]
+    },
+    "AdminAuditLog": {
+      "title": "AdminAuditLog",
+      "description": "Append-only immutable administrative audit log.",
+      "type": "object",
+      "properties": {
+        "actorId": { "type": "string" },
+        "actorRole": { "type": "string" },
+        "action": { "type": "string" },
+        "targetType": { "type": "string" },
+        "targetId": { "type": "string" },
+        "summary": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["actorId", "actorRole", "action", "targetType", "targetId", "summary", "createdAt"]
+    },
+    "AppSetting": {
+      "title": "AppSetting",
+      "description": "Global runtime configuration managed by Super Admins.",
+      "type": "object",
+      "properties": {
+        "label": { "type": "string" },
+        "value": { "type": "string" },
+        "category": { "type": "string" },
+        "updatedBy": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["label", "value", "category", "updatedBy", "updatedAt"]
+    },
+    "FeatureFlag": {
+      "title": "FeatureFlag",
+      "description": "Rollout toggle managed by Super Admins.",
+      "type": "object",
+      "properties": {
+        "label": { "type": "string" },
+        "description": { "type": "string" },
+        "enabled": { "type": "boolean" },
+        "updatedBy": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["label", "description", "enabled", "updatedBy", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": { "schema": { "$ref": "#/entities/User" }, "description": "Private user account records." },
+    "/user_profiles/{userId}": { "schema": { "$ref": "#/entities/UserProfile" }, "description": "Social profiles without PII." },
+    "/usernames/{username}": { "schema": { "$ref": "#/entities/UsernameReservation" }, "description": "Atomic unique username registry." },
+    "/friendships/{friendshipId}": { "schema": { "$ref": "#/entities/Friendship" }, "description": "User friendship graph edges." },
+    "/conversations/{conversationId}": { "schema": { "$ref": "#/entities/Conversation" }, "description": "Private conversation headers." },
+    "/conversations/{conversationId}/messages/{messageId}": { "schema": { "$ref": "#/entities/Message" }, "description": "Messages inside a conversation." },
+    "/virtual_worlds/{worldId}": { "schema": { "$ref": "#/entities/VirtualWorld" }, "description": "Virtual worlds created by users and AI." },
+    "/avatars/{avatarId}": { "schema": { "$ref": "#/entities/Avatar" }, "description": "User avatars." },
+    "/missions/{missionId}": { "schema": { "$ref": "#/entities/Mission" }, "description": "Missions in VYORA." },
+    "/mystery_cases/{caseId}": { "schema": { "$ref": "#/entities/MysteryCase" }, "description": "Mystery adventure cases." },
+    "/ai_creations/{creationId}": { "schema": { "$ref": "#/entities/AiCreation" }, "description": "Saved Gemini AI creations." },
+    "/ai_characters/{characterId}": { "schema": { "$ref": "#/entities/AiCharacter" }, "description": "AI companions." },
+    "/creator_items/{itemId}": { "schema": { "$ref": "#/entities/CreatorItem" }, "description": "Creator studio items." },
+    "/marketplace/{listingId}": { "schema": { "$ref": "#/entities/MarketplaceListing" }, "description": "Marketplace listings." },
+    "/memberships/{membershipId}": { "schema": { "$ref": "#/entities/Membership" }, "description": "Server-verified membership subscriptions." },
+    "/transactions/{transactionId}": { "schema": { "$ref": "#/entities/Transaction" }, "description": "Immutable verified transaction ledger." },
+    "/notifications/{notificationId}": { "schema": { "$ref": "#/entities/NotificationItem" }, "description": "User notifications." },
+    "/reports/{reportId}": { "schema": { "$ref": "#/entities/ModerationReport" }, "description": "Safety and moderation reports." },
+    "/live_events/{eventId}": { "schema": { "$ref": "#/entities/LiveEvent" }, "description": "Universe live events." },
+    "/admin_users/{adminUid}": { "schema": { "$ref": "#/entities/AdminUser" }, "description": "RBAC admin registry." },
+    "/admin_audit_logs/{logId}": { "schema": { "$ref": "#/entities/AdminAuditLog" }, "description": "Append-only admin audit trail." },
+    "/app_settings/{settingKey}": { "schema": { "$ref": "#/entities/AppSetting" }, "description": "Global runtime app settings." },
+    "/feature_flags/{flagKey}": { "schema": { "$ref": "#/entities/FeatureFlag" }, "description": "Feature rollout flags." }
+  }
+}

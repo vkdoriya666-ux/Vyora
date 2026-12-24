@@ -1,0 +1,6 @@
+{
+  "name": "VYORA",
+  "description": "A futuristic Social Universe combining virtual life, AI world creation, multiplayer missions, mystery adventures, AI companions, creator tools, marketplace, and role-based admin portal.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
