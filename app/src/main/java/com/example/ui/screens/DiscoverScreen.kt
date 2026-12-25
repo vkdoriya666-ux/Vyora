@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.ChatBubbleOutline
@@ -30,7 +31,6 @@ import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PersonAdd
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.SmartToy
-import androidx.compose.material.icons.rounded.Sort
 import androidx.compose.material.icons.rounded.Storefront
 import androidx.compose.material.icons.rounded.TravelExplore
 import androidx.compose.material3.AlertDialog
@@ -156,7 +156,7 @@ fun DiscoverScreen(
                 FilterChip(
                     selected = sortAlphabetical,
                     onClick = { sortAlphabetical = !sortAlphabetical },
-                    leadingIcon = { Icon(Icons.Rounded.Sort, contentDescription = null, modifier = Modifier.size(16.dp)) },
+                    leadingIcon = { Icon(Icons.AutoMirrored.Rounded.Sort, contentDescription = null, modifier = Modifier.size(16.dp)) },
                     label = { Text(if (sortAlphabetical) "A–Z" else "Recent") },
                     colors = FilterChipDefaults.filterChipColors(
                         selectedContainerColor = ElectricViolet.copy(alpha = 0.34f),

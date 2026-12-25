@@ -271,7 +271,7 @@ class VyoraRepository(
                         )
                     )
                 }
-                if (handleChanging && existingHandle != null && existingHandle.length >= 3) {
+                if (handleChanging && existingHandle.length >= 3) {
                     tx.delete(db.collection("usernames").document(existingHandle))
                 }
 

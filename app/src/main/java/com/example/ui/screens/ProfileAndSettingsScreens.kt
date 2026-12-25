@@ -191,11 +191,12 @@ fun ProfileScreen(
             }
         }
 
-        if (!profile?.bio.isNullOrBlank()) {
+        val profileBio = profile?.bio
+        if (!profileBio.isNullOrBlank()) {
             item {
                 VyoraGlassCard(modifier = Modifier.fillMaxWidth()) {
                     Text(
-                        profile!!.bio,
+                        profileBio,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

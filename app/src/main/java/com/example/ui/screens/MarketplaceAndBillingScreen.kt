@@ -16,9 +16,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Inventory2
-import androidx.compose.material.icons.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.ShoppingBag
 import androidx.compose.material.icons.rounded.WorkspacePremium
 import androidx.compose.material3.FilterChip
@@ -319,7 +319,7 @@ fun MarketplaceAndBillingScreen(
                         VyoraEmptyState(
                             title = "No Orders Yet",
                             subtitle = "Submitted checkout requests and their verification status appear here.",
-                            icon = Icons.Rounded.ReceiptLong
+                            icon = Icons.AutoMirrored.Rounded.ReceiptLong
                         )
                     }
                 } else {

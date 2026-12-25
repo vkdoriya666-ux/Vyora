@@ -131,4 +131,17 @@ object VyoraNotificationHelper {
         }
         db.collection("user_devices").document(deviceDocId).set(payload).await()
     }
+
+    @Suppress("DEPRECATION")
+    suspend fun syncFcmToken(
+        context: Context,
+        db: FirebaseFirestore,
+        uid: String,
+        enabled: Boolean
+    ): Result<Unit> {
+        val token = runCatching {
+            com.google.firebase.messaging.FirebaseMessaging.getInstance().token.await()
+        }.getOrNull().orEmpty()
+        return registerDeviceRecord(context, db, uid, enabled, fcmToken = token)
+    }
 }

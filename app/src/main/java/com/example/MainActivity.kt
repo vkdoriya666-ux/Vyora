@@ -408,7 +408,7 @@ private fun AuthenticatedVyoraShell(
         VyoraNotificationHelper.createChannel(appContext)
         val enabled = VyoraNotificationHelper.isPushPreferenceEnabled(appContext) &&
             VyoraNotificationHelper.hasNotificationPermission(appContext)
-        VyoraNotificationHelper.registerDeviceRecord(appContext, db, user.uid, enabled)
+        VyoraNotificationHelper.syncFcmToken(appContext, db, user.uid, enabled)
     }
     LaunchedEffect(notifications) {
         val list = (notifications as? UiState.Success)?.data ?: return@LaunchedEffect
@@ -431,7 +431,7 @@ private fun AuthenticatedVyoraShell(
         ProfileSetupWizardScreen(
             initialDisplayName = signupMeta?.fullName?.takeIf { it.isNotBlank() }
                 ?: user.displayName
-                ?: account?.displayName.orEmpty(),
+                ?: account.displayName,
             initialUsername = signupMeta?.username.orEmpty(),
             usernameStatus = usernameStatus,
             isSaving = isBusy,
@@ -679,7 +679,7 @@ private fun AuthenticatedVyoraShell(
                                 },
                                 onTogglePushAlerts = { enabled ->
                                     scope.launch {
-                                        VyoraNotificationHelper.registerDeviceRecord(appContext, db, user.uid, enabled)
+                                        VyoraNotificationHelper.syncFcmToken(appContext, db, user.uid, enabled)
                                     }
                                 },
                                 onBack = { secondaryRoute = SecondaryRoute.NONE },
