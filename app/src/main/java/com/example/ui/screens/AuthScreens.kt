@@ -144,11 +144,19 @@ fun AuthScreen(
 
     // Recovery field
     var recoveryEmail by remember { mutableStateOf("") }
+    var recoveryCooldown by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(resendCooldown) {
         if (resendCooldown > 0) {
             delay(1000L)
             resendCooldown--
+        }
+    }
+
+    LaunchedEffect(recoveryCooldown) {
+        if (recoveryCooldown > 0) {
+            delay(1000L)
+            recoveryCooldown--
         }
     }
 
@@ -202,7 +210,13 @@ fun AuthScreen(
             onFailed = { message, rawCode ->
                 isBusy = false
                 errorMessage = message
-                if (rawCode == "ERROR_OPERATION_NOT_ALLOWED" || rawCode == "ERROR_MISSING_CLIENT_IDENTIFIER") {
+                if (rawCode == "ERROR_OPERATION_NOT_ALLOWED" ||
+                    rawCode == "ERROR_MISSING_CLIENT_IDENTIFIER" ||
+                    rawCode == "ERROR_APP_NOT_AUTHORIZED" ||
+                    rawCode == "ERROR_INVALID_APP_CREDENTIAL" ||
+                    rawCode == "ERROR_BILLING_NOT_ENABLED" ||
+                    rawCode == "ERROR_QUOTA_EXCEEDED"
+                ) {
                     configChecklistVisible = true
                 }
             }
@@ -385,6 +399,8 @@ fun AuthScreen(
                             Spacer(modifier = Modifier.height(6.dp))
                             VyoraPrimaryButton(
                                 text = "Login",
+                                loading = isBusy,
+                                enabled = !isBusy,
                                 onClick = {
                                     val emailCheck = AuthValidation.validateEmail(loginEmail)
                                     if (!emailCheck.isValid) {
@@ -395,7 +411,20 @@ fun AuthScreen(
                                         infoMessage = null
                                     } else {
                                         errorMessage = null
-                                        infoMessage = "Please sign in with Google below or use Phone OTP verification."
+                                        infoMessage = null
+                                        isBusy = true
+                                        scope.launch {
+                                            val res = FirebaseAuthService.signInWithEmail(
+                                                email = loginEmail,
+                                                password = loginPassword
+                                            )
+                                            isBusy = false
+                                            res.onSuccess {
+                                                onAuthSuccess()
+                                            }.onFailure { err ->
+                                                errorMessage = err.localizedMessage ?: "Sign-in failed. Please try again."
+                                            }
+                                        }
                                     }
                                 },
                                 modifier = Modifier.testTag("login_submit_button")
@@ -772,9 +801,9 @@ fun AuthScreen(
                         )
                         Spacer(modifier = Modifier.height(14.dp))
                         VyoraPrimaryButton(
-                            text = "Send Reset Link",
+                            text = if (recoveryCooldown > 0) "Resend in ${recoveryCooldown}s" else "Send Reset Link",
                             loading = isBusy,
-                            enabled = !isBusy,
+                            enabled = !isBusy && recoveryCooldown == 0,
                             onClick = {
                                 errorMessage = null
                                 infoMessage = null
@@ -782,8 +811,12 @@ fun AuthScreen(
                                 scope.launch {
                                     val res = FirebaseAuthService.sendPasswordResetEmail(recoveryEmail)
                                     isBusy = false
-                                    res.onSuccess { msg -> infoMessage = msg }
-                                        .onFailure { err -> errorMessage = err.localizedMessage }
+                                    res.onSuccess { msg ->
+                                        recoveryCooldown = AuthValidation.OTP_RESEND_COOLDOWN_SECONDS
+                                        infoMessage = "$msg Open only the newest email directly in your browser—older reset links expire automatically."
+                                    }.onFailure { err ->
+                                        errorMessage = err.localizedMessage
+                                    }
                                 }
                             },
                             modifier = Modifier.testTag("recovery_submit_button")
@@ -815,7 +848,35 @@ fun AuthScreen(
 
                 errorMessage?.let { message ->
                     Spacer(modifier = Modifier.height(12.dp))
-                    VyoraErrorState(message = message)
+                    VyoraErrorState(message = message, title = "Sign-In Notice")
+                }
+
+                if (configChecklistVisible) {
+                    Spacer(modifier = Modifier.height(12.dp))
+                    VyoraGlassCard(borderColor = AmberFlare.copy(alpha = 0.6f)) {
+                        Text(
+                            text = "SMS Verification Unavailable",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = AmberFlare
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = "Real SMS codes require SMS authorization and active delivery quota for this app build. Use Email & Password to sign in immediately.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+                        TextButton(
+                            onClick = {
+                                configChecklistVisible = false
+                                errorMessage = null
+                                loginMethod = LoginMethod.EMAIL
+                                mode = AuthMode.LOGIN
+                            }
+                        ) {
+                            Text("Switch to Email Login", color = CyanHighlight)
+                        }
+                    }
                 }
 
                 Spacer(modifier = Modifier.height(12.dp))
@@ -828,6 +889,9 @@ fun AuthScreen(
                             errorMessage = null
                             infoMessage = null
                             configChecklistVisible = false
+                            if (mode == AuthMode.SIGNUP && signupEmail.isNotBlank()) {
+                                loginEmail = signupEmail
+                            }
                             mode = if (mode == AuthMode.SIGNUP) AuthMode.LOGIN else AuthMode.SIGNUP
                         },
                         modifier = Modifier.testTag("toggle_auth_mode_button")

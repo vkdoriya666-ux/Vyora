@@ -48,7 +48,7 @@ class VyoraRepository(
 
     private fun requireUserId(): String =
         auth.currentUser?.uid
-            ?: throw IllegalStateException("Please sign in with Google before accessing VYORA.")
+            ?: throw IllegalStateException("Please sign in before accessing VYORA.")
 
     private fun <T> Flow<List<T>>.logFirestoreErrors(uid: String, path: String): Flow<List<T>> =
         catch { error ->

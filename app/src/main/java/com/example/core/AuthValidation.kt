@@ -165,16 +165,28 @@ object AuthValidation {
                 "ERROR_INVALID_VERIFICATION_CODE" -> "Invalid OTP code. Double-check the 6-digit SMS code."
                 "ERROR_SESSION_EXPIRED" -> "OTP code expired. Tap Resend Code to request a new one."
                 "ERROR_INVALID_PHONE_NUMBER" -> "Invalid phone number format. Include your country code."
+                "ERROR_INVALID_CREDENTIAL", "ERROR_WRONG_PASSWORD", "ERROR_USER_NOT_FOUND" ->
+                    "Incorrect email or password. Double-check your details or tap Forgot password?"
                 else -> "Invalid credentials. Please check your entries and try again."
             }
         is FirebaseAuthException ->
             when (error.errorCode) {
+                "ERROR_EMAIL_ALREADY_IN_USE" ->
+                    "An account already exists with this email. Tap Login below to sign in."
+                "ERROR_USER_DISABLED" ->
+                    "This account has been disabled. Please contact support."
+                "ERROR_WRONG_PASSWORD", "ERROR_USER_NOT_FOUND", "ERROR_INVALID_CREDENTIAL" ->
+                    "Incorrect email or password. Double-check your details or tap Forgot password?"
                 "ERROR_OPERATION_NOT_ALLOWED" ->
-                    "This sign-in method is currently unavailable. Please continue with Google."
+                    "This sign-in method is currently unavailable. Please sign in with Email/Password or Google."
+                "ERROR_APP_NOT_AUTHORIZED", "ERROR_INVALID_APP_CREDENTIAL", "ERROR_MISSING_CLIENT_IDENTIFIER" ->
+                    "SMS verification is not authorized for this app build yet. Please sign in with Email/Password."
+                "ERROR_BILLING_NOT_ENABLED" ->
+                    "Real SMS delivery is unavailable on the current plan. Please sign in with Email/Password."
                 "ERROR_INVALID_VERIFICATION_CODE" -> "Invalid OTP code. Please verify and retry."
                 "ERROR_SESSION_EXPIRED" -> "OTP session expired. Request a fresh verification code."
-                "ERROR_TOO_MANY_REQUESTS" -> "Rate limit reached. Please wait before trying again."
-                "ERROR_QUOTA_EXCEEDED" -> "SMS verification quota reached for this project."
+                "ERROR_TOO_MANY_REQUESTS" -> "Rate limit reached. Please wait a few minutes before trying again."
+                "ERROR_QUOTA_EXCEEDED" -> "SMS verification quota reached. Please sign in with Email/Password instead."
                 else -> error.localizedMessage ?: "Authentication failed. Please try again."
             }
         else -> error.localizedMessage ?: "Authentication error occurred."

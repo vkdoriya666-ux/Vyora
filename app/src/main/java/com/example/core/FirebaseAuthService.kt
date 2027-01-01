@@ -27,6 +27,20 @@ object FirebaseAuthService {
     private val auth: FirebaseAuth
         get() = Firebase.auth
 
+    suspend fun signInWithEmail(
+        email: String,
+        password: String
+    ): Result<String> = try {
+        val result = auth.signInWithEmailAndPassword(email.trim(), password).await()
+        val uid = result.user?.uid
+            ?: return Result.failure(IllegalStateException("Sign-in did not return an account."))
+        Result.success(uid)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Result.failure(Exception(AuthValidation.mapAuthErrorMessage(e), e))
+    }
+
     suspend fun createAccountWithEmail(
         email: String,
         password: String,

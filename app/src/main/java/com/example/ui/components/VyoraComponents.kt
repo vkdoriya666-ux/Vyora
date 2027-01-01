@@ -408,7 +408,8 @@ fun VyoraEmptyState(
 fun VyoraErrorState(
     message: String,
     onRetry: (() -> Unit)? = null,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    title: String = "Connection Notice"
 ) {
     VyoraGlassCard(
         modifier = modifier.fillMaxWidth(),
@@ -425,7 +426,7 @@ fun VyoraErrorState(
             Spacer(modifier = Modifier.width(10.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Connection Notice",
+                    text = title,
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onBackground
                 )
