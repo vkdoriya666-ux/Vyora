@@ -445,9 +445,9 @@ fun ChatScreen(
                 }
             }
 
-            if (micNotice != null) {
+            micNotice?.let { notice ->
                 Text(
-                    micNotice!!,
+                    notice,
                     style = MaterialTheme.typography.labelSmall,
                     color = AmberFlare,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)

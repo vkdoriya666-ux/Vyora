@@ -69,9 +69,10 @@ fun SyncedMediaImage(
         }
     }
 
+    val currentBitmap = bitmap
     when {
-        bitmap != null -> Image(
-            bitmap = bitmap!!.asImageBitmap(),
+        currentBitmap != null -> Image(
+            bitmap = currentBitmap.asImageBitmap(),
             contentDescription = contentDescription,
             contentScale = contentScale,
             modifier = modifier
@@ -113,10 +114,11 @@ fun SyncedVoiceNotePlayer(
     var errorMsg by remember { mutableStateOf<String?>(null) }
     var player by remember { mutableStateOf<MediaPlayer?>(null) }
 
-    DisposableEffect(Unit) {
+    DisposableEffect(assetId) {
         onDispose {
             runCatching { player?.release() }
             player = null
+            isPlaying = false
         }
     }
 
@@ -138,6 +140,8 @@ fun SyncedVoiceNotePlayer(
                 } else {
                     errorMsg = null
                     isLoading = true
+                    runCatching { player?.stop(); player?.release() }
+                    player = null
                     scope.launch {
                         val asset = fetchAsset(assetId)
                         isLoading = false
@@ -145,6 +149,7 @@ fun SyncedVoiceNotePlayer(
                             errorMsg = "Audio unavailable"
                             return@launch
                         }
+                        runCatching { player?.stop(); player?.release() }
                         player = MediaHelper.playBase64Audio(
                             context = context,
                             base64 = asset.dataBase64,

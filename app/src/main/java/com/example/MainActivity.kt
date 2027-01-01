@@ -4,14 +4,21 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AddCircleOutline
 import androidx.compose.material.icons.outlined.Explore
@@ -19,6 +26,7 @@ import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.PersonOutline
 import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.rounded.AddCircle
+import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.Person
@@ -46,10 +54,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.credentials.CredentialManager
 import androidx.lifecycle.Lifecycle
@@ -114,6 +125,7 @@ import com.example.viewmodel.SocialViewModel
 import com.example.viewmodel.UniverseViewModel
 import com.example.viewmodel.VyoraViewModel
 import com.google.firebase.Firebase
+import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.auth
@@ -177,7 +189,47 @@ private fun VyoraRootApp() {
     var onboardingDone by rememberSaveable { mutableStateOf(false) }
     var pendingSignupMeta by remember { mutableStateOf<PendingSignupMetadata?>(null) }
 
-    val auth = Firebase.auth
+    val auth = remember(context) {
+        val ready = FirebaseApp.getApps(context).isNotEmpty() ||
+            runCatching { FirebaseApp.initializeApp(context) != null }.getOrDefault(false)
+        if (ready) runCatching { Firebase.auth }.getOrNull() else null
+    }
+    if (auth == null) {
+        CosmicBackground {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(24.dp),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.CloudOff,
+                    contentDescription = null,
+                    tint = CyanHighlight,
+                    modifier = Modifier.size(56.dp)
+                )
+                Spacer(modifier = Modifier.height(20.dp))
+                Text(
+                    text = stringResource(R.string.config_required_title),
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    textAlign = TextAlign.Center
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                Text(
+                    text = stringResource(R.string.config_required_body),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = NebulaMutedText,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .widthIn(max = 420.dp)
+                )
+            }
+        }
+        return
+    }
     val currentUser by remember(auth) { auth.authStateFlow() }
         .collectAsStateWithLifecycle(initialValue = auth.currentUser)
 
@@ -195,15 +247,15 @@ private fun VyoraRootApp() {
         }
     }
 
+    val user = currentUser
     when {
         showSplash -> SplashScreen(onFinished = { showSplash = false })
-        currentUser == null && !onboardingDone -> OnboardingScreen(onComplete = { onboardingDone = true })
-        currentUser == null -> AuthScreen(
+        user == null && !onboardingDone -> OnboardingScreen(onComplete = { onboardingDone = true })
+        user == null -> AuthScreen(
             onSignupMetaReady = { pendingSignupMeta = it },
             onAuthSuccess = { onboardingDone = true }
         )
         else -> {
-            val user = currentUser!!
             key(user.uid) {
                 AuthenticatedVyoraShell(
                     user = user,
@@ -377,26 +429,30 @@ private fun AuthenticatedVyoraShell(
 
     val snackbarHostState = remember { SnackbarHostState() }
     LaunchedEffect(toastMessage) {
-        if (!toastMessage.isNullOrBlank()) {
-            snackbarHostState.showSnackbar(toastMessage!!)
+        val msg = toastMessage
+        if (!msg.isNullOrBlank()) {
+            snackbarHostState.showSnackbar(msg)
             vyoraViewModel.clearToast()
         }
     }
     LaunchedEffect(socialToast) {
-        if (!socialToast.isNullOrBlank()) {
-            snackbarHostState.showSnackbar(socialToast!!)
+        val msg = socialToast
+        if (!msg.isNullOrBlank()) {
+            snackbarHostState.showSnackbar(msg)
             socialViewModel.clearToast()
         }
     }
     LaunchedEffect(universeToast) {
-        if (!universeToast.isNullOrBlank()) {
-            snackbarHostState.showSnackbar(universeToast!!)
+        val msg = universeToast
+        if (!msg.isNullOrBlank()) {
+            snackbarHostState.showSnackbar(msg)
             universeViewModel.clearToast()
         }
     }
     LaunchedEffect(expansionToast) {
-        if (!expansionToast.isNullOrBlank()) {
-            snackbarHostState.showSnackbar(expansionToast!!)
+        val msg = expansionToast
+        if (!msg.isNullOrBlank()) {
+            snackbarHostState.showSnackbar(msg)
             expansionViewModel.clearToast()
         }
     }

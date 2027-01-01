@@ -16,6 +16,7 @@ import com.example.MainActivity
 import com.example.R
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.SetOptions
 import kotlinx.coroutines.tasks.await
 import java.security.MessageDigest
 
@@ -87,7 +88,7 @@ object VyoraNotificationHelper {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.mipmap.ic_launcher)
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title.ifBlank { "VYORA" })
             .setContentText(body.ifBlank { "You have a new update inside VYORA." })
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
@@ -129,7 +130,9 @@ object VyoraNotificationHelper {
         if (fcmToken.isNotBlank()) {
             payload["fcmToken"] = fcmToken.take(512)
         }
-        db.collection("user_devices").document(deviceDocId).set(payload).await()
+        db.collection("user_devices").document(deviceDocId)
+            .set(payload, SetOptions.merge())
+            .await()
     }
 
     @Suppress("DEPRECATION")

@@ -17,55 +17,77 @@ class VoiceNoteHelper(private val context: Context) {
     var currentFile: File? = null
         private set
 
-    fun startRecording(): Result<File> = try {
-        stopRecording()
-        val outFile = File(context.cacheDir, "vyora_voice_${System.currentTimeMillis()}.m4a")
-        val r = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            MediaRecorder(context)
-        } else {
-            @Suppress("DEPRECATION")
-            MediaRecorder()
+    fun startRecording(): Result<File> {
+        var outFile: File? = null
+        return try {
+            stopRecording()
+            val file = File(context.cacheDir, "vyora_voice_${System.currentTimeMillis()}.m4a")
+            outFile = file
+            val r = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                MediaRecorder(context)
+            } else {
+                @Suppress("DEPRECATION")
+                MediaRecorder()
+            }
+            r.apply {
+                setAudioSource(MediaRecorder.AudioSource.MIC)
+                setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
+                setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
+                setAudioSamplingRate(44100)
+                setAudioEncodingBitRate(96000)
+                setOutputFile(file.absolutePath)
+                prepare()
+                start()
+            }
+            recorder = r
+            currentFile = file
+            startedAtMs = System.currentTimeMillis()
+            Result.success(file)
+        } catch (e: Exception) {
+            releaseRecorder()
+            outFile?.delete()
+            currentFile = null
+            startedAtMs = 0L
+            Result.failure(Exception(e.localizedMessage ?: "Unable to start microphone recording.", e))
         }
-        r.apply {
-            setAudioSource(MediaRecorder.AudioSource.MIC)
-            setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
-            setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
-            setAudioSamplingRate(44100)
-            setAudioEncodingBitRate(96000)
-            setOutputFile(outFile.absolutePath)
-            prepare()
-            start()
-        }
-        recorder = r
-        currentFile = outFile
-        startedAtMs = System.currentTimeMillis()
-        Result.success(outFile)
-    } catch (e: Exception) {
-        releaseRecorder()
-        Result.failure(Exception(e.localizedMessage ?: "Unable to start microphone recording.", e))
     }
 
     fun stopRecording(): Pair<File?, Long> {
         val durationMs = if (startedAtMs > 0L) (System.currentTimeMillis() - startedAtMs).coerceAtLeast(0L) else 0L
         startedAtMs = 0L
+        var stoppedCleanly = false
         try {
-            recorder?.stop()
+            if (recorder != null) {
+                recorder?.stop()
+                stoppedCleanly = true
+            }
         } catch (_: Exception) {
             // Very short recording or already stopped
         }
         releaseRecorder()
-        return currentFile to durationMs
+        val file = currentFile
+        if (!stoppedCleanly || file == null || !file.exists() || file.length() == 0L) {
+            file?.delete()
+            currentFile = null
+            return null to 0L
+        }
+        return file to durationMs
     }
 
     fun play(file: File, onComplete: () -> Unit): Result<Unit> = try {
         stopPlayback()
         val mp = MediaPlayer().apply {
             setDataSource(file.absolutePath)
-            prepare()
             setOnCompletionListener {
                 stopPlayback()
                 onComplete()
             }
+            setOnErrorListener { _, _, _ ->
+                stopPlayback()
+                onComplete()
+                true
+            }
+            prepare()
             start()
         }
         player = mp

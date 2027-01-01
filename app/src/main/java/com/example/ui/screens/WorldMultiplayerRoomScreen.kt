@@ -44,6 +44,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -110,13 +111,15 @@ fun WorldMultiplayerRoomScreen(
         }
     }
 
-    var localX by remember { mutableFloatStateOf(0.5f) }
-    var localY by remember { mutableFloatStateOf(0.62f) }
-    var targetX by remember { mutableFloatStateOf(0.5f) }
-    var targetY by remember { mutableFloatStateOf(0.62f) }
-    var activeEmote by remember { mutableStateOf("") }
-    var emoteExpiresAtMs by remember { mutableLongStateOf(0L) }
-    var lastSyncMs by remember { mutableLongStateOf(0L) }
+    val latestOnSyncPosition by rememberUpdatedState(onSyncPosition)
+    val latestOnLeavePosition by rememberUpdatedState(onLeavePosition)
+    var localX by remember(worldId) { mutableFloatStateOf(0.5f) }
+    var localY by remember(worldId) { mutableFloatStateOf(0.62f) }
+    var targetX by remember(worldId) { mutableFloatStateOf(0.5f) }
+    var targetY by remember(worldId) { mutableFloatStateOf(0.62f) }
+    var activeEmote by remember(worldId) { mutableStateOf("") }
+    var emoteExpiresAtMs by remember(worldId) { mutableLongStateOf(0L) }
+    var lastSyncMs by remember(worldId) { mutableLongStateOf(0L) }
 
     val stars = remember(worldId) {
         val rng = Random(worldId.hashCode())
@@ -140,14 +143,14 @@ fun WorldMultiplayerRoomScreen(
 
     // Initial presence registration & cleanup
     LaunchedEffect(worldId) {
-        onSyncPosition(localX, localY, accentHex, "")
+        latestOnSyncPosition(localX, localY, accentHex, "")
     }
     DisposableEffect(worldId) {
-        onDispose { onLeavePosition() }
+        onDispose { latestOnLeavePosition() }
     }
 
     // Smooth avatar movement & throttled real-time coordinate sync
-    LaunchedEffect(Unit) {
+    LaunchedEffect(worldId) {
         while (true) {
             delay(33L)
             val dx = targetX - localX
@@ -160,10 +163,10 @@ fun WorldMultiplayerRoomScreen(
             val now = System.currentTimeMillis()
             if (activeEmote.isNotEmpty() && now > emoteExpiresAtMs) {
                 activeEmote = ""
-                onSyncPosition(localX, localY, accentHex, "")
+                latestOnSyncPosition(localX, localY, accentHex, "")
                 lastSyncMs = now
             } else if (moved && now - lastSyncMs >= 260L) {
-                onSyncPosition(localX, localY, accentHex, activeEmote)
+                latestOnSyncPosition(localX, localY, accentHex, activeEmote)
                 lastSyncMs = now
             }
         }

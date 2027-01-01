@@ -547,9 +547,9 @@ fun ProfileSetupWizardScreen(
                         }
                     }
 
-                    if (validationError != null) {
+                    validationError?.let { message ->
                         Spacer(modifier = Modifier.height(12.dp))
-                        VyoraErrorState(message = validationError!!)
+                        VyoraErrorState(message = message)
                     }
 
                     Spacer(modifier = Modifier.height(20.dp))

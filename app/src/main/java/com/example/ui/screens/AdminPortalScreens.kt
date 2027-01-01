@@ -361,7 +361,7 @@ private fun AdminDashboardShell(
                     }
                 }
 
-                if (statusMsg != null) {
+                statusMsg?.let { message ->
                     item {
                         VyoraGlassCard(borderColor = EmeraldPulse.copy(alpha = 0.6f)) {
                             Row(
@@ -369,7 +369,7 @@ private fun AdminDashboardShell(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(statusMsg!!, style = MaterialTheme.typography.bodySmall, color = EmeraldPulse, modifier = Modifier.weight(1f))
+                                Text(message, style = MaterialTheme.typography.bodySmall, color = EmeraldPulse, modifier = Modifier.weight(1f))
                                 TextButton(onClick = { viewModel.clearMessage() }) { Text("OK") }
                             }
                         }

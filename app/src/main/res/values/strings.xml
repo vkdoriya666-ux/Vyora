@@ -1,3 +1,5 @@
 <resources>
     <string name="app_name">VYORA</string>
+    <string name="config_required_title">Setup Required</string>
+    <string name="config_required_body">This build is missing its service configuration. Please reinstall a fully configured version of VYORA to continue.</string>
 </resources>

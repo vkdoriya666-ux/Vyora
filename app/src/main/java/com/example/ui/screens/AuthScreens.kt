@@ -802,20 +802,20 @@ fun AuthScreen(
                     }
                 }
 
-                if (infoMessage != null) {
+                infoMessage?.let { message ->
                     Spacer(modifier = Modifier.height(12.dp))
                     VyoraGlassCard(borderColor = CyanHighlight.copy(alpha = 0.5f)) {
                         Text(
-                            text = infoMessage!!,
+                            text = message,
                             style = MaterialTheme.typography.bodySmall,
                             color = CyanHighlight
                         )
                     }
                 }
 
-                if (errorMessage != null) {
+                errorMessage?.let { message ->
                     Spacer(modifier = Modifier.height(12.dp))
-                    VyoraErrorState(message = errorMessage!!)
+                    VyoraErrorState(message = message)
                 }
 
                 Spacer(modifier = Modifier.height(12.dp))
